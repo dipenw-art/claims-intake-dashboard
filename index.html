@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claims Intake — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --forest:   #1a3a2a;
+      --forest2:  #2d5a3d;
+      --cream:    #faf7f0;
+      --parchment:#f0ebe0;
+      --gold:     #c9a84c;
+      --rust:     #b84c2a;
+      --sage:     #6b8f71;
+      --ink:      #1c1917;
+      --muted:    #6b5a3e;
+      --border:   #d4c5a9;
+      --complete: #14532d;
+      --incomplete:#991b1b;
+      --waiting:  #713f12;
+      --complete-bg: #f0fdf4;
+      --incomplete-bg: #fef2f2;
+      --waiting-bg: #fef9c3;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--forest);
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      border-bottom: 3px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--gold);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .logo-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.3px;
+    }
+
+    .logo-sub {
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 1px;
+      font-weight: 500;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .agent-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #a7c4b5;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      animation: pulse 2s infinite;
+    }
+
+    .status-dot.idle { background: #94a3b8; animation: none; }
+    .status-dot.running { background: #4ade80; }
+    .status-dot.error { background: #f87171; animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .btn-run {
+      background: var(--gold);
+      color: var(--forest);
+      border: none;
+      padding: 9px 20px;
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-run:hover { background: #e0bc62; transform: translateY(-1px); }
+    .btn-run:active { transform: translateY(0); }
+    .btn-run:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-stop {
+      background: transparent;
+      color: #f87171;
+      border: 1px solid #f87171;
+      padding: 9px 20px;
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-stop:hover { background: rgba(248,113,113,0.1); }
+
+    /* ── SETUP BANNER ── */
+    #setup-banner {
+      background: #fffbeb;
+      border-bottom: 1px solid #fde68a;
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: #92400e;
+    }
+
+    #setup-banner.hidden { display: none; }
+
+    .setup-icon { font-size: 18px; }
+
+    .btn-configure {
+      margin-left: auto;
+      background: #92400e;
+      color: white;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 32px 40px;
+    }
+
+    /* ── STATS CARDS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .stat-card.total::before   { background: var(--forest); }
+    .stat-card.complete::before { background: var(--complete); }
+    .stat-card.incomplete::before { background: var(--rust); }
+    .stat-card.waiting::before  { background: var(--gold); }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .stat-card.complete .stat-value  { color: var(--complete); }
+    .stat-card.incomplete .stat-value { color: var(--rust); }
+    .stat-card.waiting .stat-value   { color: #92400e; }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ── SECTION HEADER ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--parchment);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .filter-tab {
+      padding: 6px 16px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-tab.active {
+      background: white;
+      color: var(--forest);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ── CLAIMS TABLE ── */
+    .table-wrap {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      background: var(--forest);
+      color: white;
+    }
+
+    thead th {
+      padding: 14px 20px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #f0ebe0;
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--parchment); }
+
+    tbody td {
+      padding: 14px 20px;
+      font-size: 13px;
+      color: var(--ink);
+      vertical-align: middle;
+    }
+
+    .td-mono {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .badge-complete   { background: var(--complete-bg);   color: var(--complete); }
+    .badge-incomplete { background: var(--incomplete-bg); color: var(--incomplete); }
+    .badge-waiting    { background: var(--waiting-bg);    color: var(--waiting); }
+    .badge-vsc        { background: #eff6ff; color: #1d4ed8; }
+    .badge-gap        { background: #fdf4ff; color: #7e22ce; }
+    .badge-high       { background: #fef2f2; color: #dc2626; }
+    .badge-medium     { background: #fff7ed; color: #c2410c; }
+    .badge-low        { background: #f0fdf4; color: #16a34a; }
+    .badge-none       { background: #f8fafc; color: #64748b; }
+
+    .docs-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .docs-progress {
+      width: 80px;
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .docs-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--complete);
+      transition: width 0.3s;
+    }
+
+    .docs-fill.partial { background: var(--gold); }
+    .docs-fill.empty   { background: var(--rust); }
+
+    .docs-count {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--ink); margin-bottom: 6px; }
+    .empty-sub { font-size: 13px; line-height: 1.6; }
+
+    /* ── DETAIL DRAWER ── */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(26,58,42,0.3);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .drawer-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .drawer {
+      position: fixed;
+      right: -520px;
+      top: 0;
+      bottom: 0;
+      width: 520px;
+      background: white;
+      z-index: 201;
+      transition: right 0.3s cubic-bezier(0.4,0,0.2,1);
+      overflow-y: auto;
+      border-left: 3px solid var(--gold);
+    }
+
+    .drawer.open { right: 0; }
+
+    .drawer-header {
+      background: var(--forest);
+      padding: 24px;
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .drawer-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .drawer-sub { font-size: 13px; color: #a7c4b5; }
+
+    .drawer-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .drawer-close:hover { background: rgba(255,255,255,0.25); }
+
+    .drawer-body { padding: 24px; }
+
+    .detail-section {
+      margin-bottom: 24px;
+    }
+
+    .detail-section-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 8px 0;
+      font-size: 13px;
+    }
+
+    .detail-key { color: var(--muted); flex: 0 0 130px; }
+    .detail-val { color: var(--ink); font-weight: 500; text-align: right; flex: 1; }
+
+    .doc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      margin: 3px;
+    }
+
+    .doc-present { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .doc-missing  { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+    /* ── AGENT CONFIG MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(26,58,42,0.4);
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: white;
+      border-radius: 12px;
+      width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+
+    .modal-header {
+      background: var(--forest);
+      padding: 24px;
+      border-radius: 12px 12px 0 0;
+    }
+
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      color: white;
+      font-weight: 600;
+    }
+
+    .modal-sub { font-size: 13px; color: #a7c4b5; margin-top: 4px; }
+
+    .modal-body { padding: 24px; }
+
+    .field-group { margin-bottom: 20px; }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--cream);
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    .field-input:focus { border-color: var(--forest); background: white; }
+    .field-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 9px 20px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--forest);
+      color: white;
+      border: none;
+      padding: 9px 20px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover { background: var(--forest2); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--ink);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 999;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s;
+      max-width: 360px;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--complete); }
+    .toast.error   { background: var(--rust); }
+    .toast.info    { background: var(--forest); }
+
+    /* ── LOG PANEL ── */
+    .log-panel {
+      margin-top: 24px;
+      background: var(--ink);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .log-header {
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #2d2d2d;
+    }
+
+    .log-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #4ade80;
+      font-weight: 500;
+    }
+
+    .log-clear {
+      background: none;
+      border: none;
+      color: #6b7280;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .log-body {
+      padding: 16px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: #9ca3af;
+      max-height: 200px;
+      overflow-y: auto;
+      line-height: 1.8;
+    }
+
+    .log-entry { padding: 1px 0; }
+    .log-entry.success { color: #4ade80; }
+    .log-entry.error   { color: #f87171; }
+    .log-entry.info    { color: #60a5fa; }
+    .log-entry.warn    { color: #fbbf24; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      main { padding: 20px; }
+      header { padding: 0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📋</div>
+    <div>
+      <div class="logo-text">ClaimsGuard</div>
+      <div class="logo-sub">Intake Dashboard</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="agent-status">
+      <div class="status-dot idle" id="statusDot"></div>
+      <span id="statusText">Agent Idle</span>
+    </div>
+    <button class="btn-stop" id="btnStop" onclick="stopAgent()" style="display:none">⏹ Stop</button>
+    <button class="btn-run" id="btnRun" onclick="runAgent()">▶ Run Agent</button>
+    <button class="btn-run" style="background:transparent;color:var(--gold);border:1px solid var(--gold);" onclick="openConfig()">⚙ Configure</button>
+  </div>
+</header>
+
+<!-- SETUP BANNER -->
+<div id="setup-banner">
+  <span class="setup-icon">⚠️</span>
+  <span>Agent URL not configured. The dashboard cannot communicate with the Apps Script agent until you set it up.</span>
+  <button class="btn-configure" onclick="openConfig()">Configure Now</button>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card total">
+      <div class="stat-label">Total Claims</div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-sub">All time</div>
+    </div>
+    <div class="stat-card complete">
+      <div class="stat-label">Sent to Processing</div>
+      <div class="stat-value" id="statComplete">0</div>
+      <div class="stat-sub">Complete &amp; forwarded</div>
+    </div>
+    <div class="stat-card incomplete">
+      <div class="stat-label">Docs Requested</div>
+      <div class="stat-value" id="statIncomplete">0</div>
+      <div class="stat-sub">Missing documents</div>
+    </div>
+    <div class="stat-card waiting">
+      <div class="stat-label">Waiting</div>
+      <div class="stat-value" id="statWaiting">0</div>
+      <div class="stat-sub">Pending response</div>
+    </div>
+  </div>
+
+  <!-- CLAIMS TABLE -->
+  <div class="section-header">
+    <div class="section-title">Claims Log</div>
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-tab" onclick="setFilter('complete', this)">Complete</button>
+      <button class="filter-tab" onclick="setFilter('incomplete', this)">Incomplete</button>
+      <button class="filter-tab" onclick="setFilter('waiting', this)">Waiting</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Status</th>
+          <th>Contract #</th>
+          <th>Customer</th>
+          <th>Type</th>
+          <th>Vehicle</th>
+          <th>Documents</th>
+          <th>Confidence</th>
+        </tr>
+      </thead>
+      <tbody id="claimsBody">
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <div class="empty-icon">📭</div>
+              <div class="empty-title">No claims yet</div>
+              <div class="empty-sub">Configure the agent and click Run Agent to start processing claims.<br/>Claims will appear here automatically as they are processed.</div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- LOG PANEL -->
+  <div class="log-panel">
+    <div class="log-header">
+      <div class="log-title">▸ agent.log</div>
+      <button class="log-clear" onclick="clearLog()">clear</button>
+    </div>
+    <div class="log-body" id="logBody">
+      <div class="log-entry info">// Claims Intake Agent — ready</div>
+      <div class="log-entry">// Configure agent URL and click Run Agent to begin</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- DETAIL DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title" id="drawerTitle">Claim Detail</div>
+    <div class="drawer-sub" id="drawerSub">—</div>
+    <button class="drawer-close" onclick="closeDrawer()">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- CONFIG MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeConfig(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙ Agent Configuration</div>
+      <div class="modal-sub">Connect the dashboard to your Google Apps Script agent</div>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label class="field-label">Apps Script Web App URL</label>
+        <input class="field-input" id="cfgAgentUrl" type="text" placeholder="https://script.google.com/macros/s/YOUR_ID/exec" />
+        <div class="field-hint">Deploy your Apps Script as a Web App and paste the URL here</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Dashboard Sheet ID</label>
+        <input class="field-input" id="cfgDashSheetId" type="text" placeholder="1abc...xyz (from the Google Sheet URL)" />
+        <div class="field-hint">Create a new Google Sheet for the claims log and paste its ID here</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Claims Processing Email</label>
+        <input class="field-input" id="cfgProcessingEmail" type="email" placeholder="processing@yourcompany.com" />
+        <div class="field-hint">Complete claims will be forwarded to this email address</div>
+      </div>
+      <div style="background:var(--parchment);border-radius:8px;padding:16px;border:1px solid var(--border);">
+        <p style="font-size:12px;color:var(--muted);line-height:1.8;font-weight:600;margin-bottom:8px;">SCRIPT PROPERTIES TO SET IN APPS SCRIPT:</p>
+        <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--forest);line-height:2;">
+          GEMINI_API_KEY → AIzaSyBedFJ7Ok1Mbes3wAbkRct6dofYOsEoabY<br/>
+          CONTRACT_SHEET_ID → 1ENc1BIsJI5ziuDB4UILeh9WWKYT7unbwv0ms-x43awU<br/>
+          DOCS_SHEET_ID → 1jYc-DN2cRNQdfRx_dqXUmXRYUUm2M5id692B1N0wuAw<br/>
+          PROCESSING_EMAIL → (the email above)<br/>
+          DASHBOARD_SHEET_ID → (the sheet ID above)
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeConfig()">Cancel</button>
+      <button class="btn-primary" onclick="saveConfig()">Save Configuration</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── STATE ──────────────────────────────────────────────────
+  let claims       = [];
+  let activeFilter = 'all';
+  let agentRunning = false;
+  let pollInterval = null;
+
+  // ── CONFIG (localStorage) ─────────────────────────────────
+  const CFG = {
+    get agentUrl()       { return localStorage.getItem('cfg_agent_url') || ''; },
+    get dashSheetId()    { return localStorage.getItem('cfg_dash_sheet') || ''; },
+    get processingEmail(){ return localStorage.getItem('cfg_proc_email') || ''; },
+    set agentUrl(v)      { localStorage.setItem('cfg_agent_url', v); },
+    set dashSheetId(v)   { localStorage.setItem('cfg_dash_sheet', v); },
+    set processingEmail(v){ localStorage.setItem('cfg_proc_email', v); },
+  };
+
+  // ── INIT ──────────────────────────────────────────────────
+  window.onload = function() {
+    loadConfig();
+    checkSetupBanner();
+    loadClaimsFromStorage();
+    renderClaims();
+  };
+
+  function checkSetupBanner() {
+    document.getElementById('setup-banner').classList.toggle('hidden', !!CFG.agentUrl);
+  }
+
+  // ── CONFIG MODAL ──────────────────────────────────────────
+  function openConfig() {
+    document.getElementById('cfgAgentUrl').value       = CFG.agentUrl;
+    document.getElementById('cfgDashSheetId').value    = CFG.dashSheetId;
+    document.getElementById('cfgProcessingEmail').value = CFG.processingEmail;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeConfig(e) {
+    if (e && e.target !== document.getElementById('modalOverlay')) return;
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  function saveConfig() {
+    CFG.agentUrl        = document.getElementById('cfgAgentUrl').value.trim();
+    CFG.dashSheetId     = document.getElementById('cfgDashSheetId').value.trim();
+    CFG.processingEmail = document.getElementById('cfgProcessingEmail').value.trim();
+    document.getElementById('modalOverlay').classList.remove('open');
+    checkSetupBanner();
+    showToast('Configuration saved ✓', 'success');
+    log('Configuration updated', 'info');
+  }
+
+  function loadConfig() {
+    // Pre-fill known values
+  }
+
+  // ── AGENT CONTROL ─────────────────────────────────────────
+  async function runAgent() {
+    if (!CFG.agentUrl) {
+      openConfig();
+      showToast('Please configure the Agent URL first', 'error');
+      return;
+    }
+
+    setAgentRunning(true);
+    log('▶ Starting agent loop...', 'info');
+
+    try {
+      // Fire the agent (no-cors since Apps Script returns CORS-limited response)
+      fetch(CFG.agentUrl, { mode: 'no-cors' });
+      log('▶ Agent loop started — polling for new claims every 15s', 'success');
+      showToast('Agent started ✓', 'success');
+
+      // Poll for new claims every 15 seconds
+      pollInterval = setInterval(fetchNewClaims, 15000);
+      fetchNewClaims();
+    } catch (e) {
+      log('✗ Error starting agent: ' + e.message, 'error');
+      setAgentRunning(false);
+    }
+  }
+
+  async function stopAgent() {
+    if (CFG.agentUrl) {
+      try {
+        fetch(CFG.agentUrl + '?action=stop', { mode: 'no-cors' });
+      } catch(e) {}
+    }
+    if (pollInterval) clearInterval(pollInterval);
+    setAgentRunning(false);
+    log('⏹ Agent stopped', 'warn');
+    showToast('Agent stopped', 'info');
+  }
+
+  function setAgentRunning(running) {
+    agentRunning = running;
+    const dot  = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    const run  = document.getElementById('btnRun');
+    const stop = document.getElementById('btnStop');
+
+    dot.className   = 'status-dot ' + (running ? 'running' : 'idle');
+    text.textContent = running ? 'Agent Running' : 'Agent Idle';
+    run.style.display  = running ? 'none' : '';
+    stop.style.display = running ? '' : 'none';
+  }
+
+  // ── FETCH CLAIMS FROM GOOGLE SHEET ───────────────────────
+  async function fetchNewClaims() {
+    if (!CFG.dashSheetId) return;
+
+    const url = `https://docs.google.com/spreadsheets/d/${CFG.dashSheetId}/export?format=csv&gid=0`;
+
+    try {
+      const res  = await fetch(url);
+      if (!res.ok) return;
+      const text = await res.text();
+      const rows = parseCSV(text);
+
+      if (rows.length < 2) return; // only headers
+
+      const headers = rows[0];
+      const newClaims = [];
+
+      for (let i = rows.length - 1; i >= 1; i--) {
+        const row = rows[i];
+        const obj = {};
+        headers.forEach((h, idx) => obj[h.trim()] = (row[idx] || '').trim());
+        newClaims.push(obj);
+      }
+
+      // Merge with existing (avoid duplicates by timestamp)
+      const existing = new Set(claims.map(c => c['Timestamp']));
+      let added = 0;
+      newClaims.forEach(c => {
+        if (!existing.has(c['Timestamp'])) {
+          claims.unshift(c);
+          added++;
+        }
+      });
+
+      if (added > 0) {
+        log(`✓ ${added} new claim(s) loaded from dashboard sheet`, 'success');
+        saveClaimsToStorage();
+        renderClaims();
+        updateStats();
+      }
+    } catch(e) {
+      log('⚠ Could not fetch from sheet: ' + e.message, 'warn');
+    }
+  }
+
+  // Simple CSV parser
+  function parseCSV(text) {
+    const rows = [];
+    const lines = text.split('\n');
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const cells = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; }
+        else if (ch === ',' && !inQ) { cells.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      cells.push(cur);
+      rows.push(cells);
+    }
+    return rows;
+  }
+
+  // ── DEMO DATA (for testing without live agent) ────────────
+  function loadDemoData() {
+    claims = [
+      { Timestamp: new Date().toISOString(), Status: 'Complete – Sent to Processing', 'Contract Number': '1001', 'Customer Name': 'John Miller', 'Policy Type': 'VSC', Vehicle: '2019 Toyota Camry', 'Match Confidence': 'HIGH', 'Docs Present': 'Repair Estimate, Diagnostic Report, Mileage Verification', 'Docs Missing': '', 'From Email': 'john.miller@email.com', Subject: 'VSC Claim - Contract 1001' },
+      { Timestamp: new Date(Date.now()-60000).toISOString(), Status: 'Incomplete – Documents Requested', 'Contract Number': '1003', 'Customer Name': 'David Wilson', 'Policy Type': 'GAP', Vehicle: '2018 Nissan Altima', 'Match Confidence': 'HIGH', 'Docs Present': 'Notice of Loss / Claim Form', 'Docs Missing': 'Insurance Settlement Statement, Vehicle Valuation Report', 'From Email': 'david.wilson@email.com', Subject: 'GAP Insurance Claim' },
+      { Timestamp: new Date(Date.now()-120000).toISOString(), Status: 'Incomplete – Documents Requested', 'Contract Number': '1005', 'Customer Name': 'Michael Taylor', 'Policy Type': 'VSC', Vehicle: '2021 Chevrolet Malibu', 'Match Confidence': 'MEDIUM', 'Docs Present': 'Repair Estimate, Diagnostic Report', 'Docs Missing': 'Mileage Verification, Photos of Failed Part / Damage, Maintenance Records', 'From Email': 'michael.taylor@email.com', Subject: 'Warranty claim submission' },
+    ];
+    renderClaims();
+    updateStats();
+    log('ℹ Demo data loaded — configure agent to process real claims', 'info');
+  }
+
+  // ── RENDER ────────────────────────────────────────────────
+  function renderClaims() {
+    const tbody = document.getElementById('claimsBody');
+    let filtered = claims;
+
+    if (activeFilter === 'complete')   filtered = claims.filter(c => c.Status.includes('Complete'));
+    if (activeFilter === 'incomplete') filtered = claims.filter(c => c.Status.includes('Incomplete'));
+    if (activeFilter === 'waiting')    filtered = claims.filter(c => c.Status.includes('Waiting'));
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `
+        <tr><td colspan="8">
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <div class="empty-title">No claims yet</div>
+            <div class="empty-sub">Configure the agent and click Run Agent to start processing claims.<br/>
+            Or <a href="#" onclick="loadDemoData();return false;" style="color:var(--forest);">load demo data</a> to preview the dashboard.</div>
+          </div>
+        </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((c, i) => {
+      const present = c['Docs Present'] ? c['Docs Present'].split(',').filter(Boolean) : [];
+      const missing = c['Docs Missing'] ? c['Docs Missing'].split(',').filter(Boolean) : [];
+      const total   = present.length + missing.length;
+      const pct     = total > 0 ? Math.round((present.length / total) * 100) : 0;
+      const fillClass = pct === 100 ? '' : pct > 0 ? 'partial' : 'empty';
+
+      const statusBadge = c.Status.includes('Complete')
+        ? `<span class="badge badge-complete">✓ Complete</span>`
+        : c.Status.includes('Incomplete')
+        ? `<span class="badge badge-incomplete">⚠ Incomplete</span>`
+        : `<span class="badge badge-waiting">⏳ Waiting</span>`;
+
+      const typeBadge = c['Policy Type'] === 'VSC'
+        ? `<span class="badge badge-vsc">VSC</span>`
+        : c['Policy Type'] === 'GAP'
+        ? `<span class="badge badge-gap">GAP</span>`
+        : `<span class="badge">—</span>`;
+
+      const confBadge = {
+        HIGH:   `<span class="badge badge-low">HIGH</span>`,
+        MEDIUM: `<span class="badge badge-medium">MED</span>`,
+        LOW:    `<span class="badge badge-high">LOW</span>`,
+        NONE:   `<span class="badge badge-none">—</span>`,
+      }[c['Match Confidence']] || `<span class="badge badge-none">—</span>`;
+
+      const ts = c.Timestamp ? new Date(c.Timestamp).toLocaleString() : '—';
+
+      return `
+        <tr onclick="openDrawer(${i})">
+          <td class="td-mono">${ts}</td>
+          <td>${statusBadge}</td>
+          <td class="td-mono">${c['Contract Number'] || '—'}</td>
+          <td style="font-weight:500">${c['Customer Name'] || '—'}</td>
+          <td>${typeBadge}</td>
+          <td style="color:var(--muted);font-size:12px">${c.Vehicle || '—'}</td>
+          <td>
+            <div class="docs-bar">
+              <div class="docs-progress">
+                <div class="docs-fill ${fillClass}" style="width:${pct}%"></div>
+              </div>
+              <span class="docs-count">${present.length}/${total}</span>
+            </div>
+          </td>
+          <td>${confBadge}</td>
+        </tr>`;
+    }).join('');
+
+    updateStats();
+  }
+
+  function updateStats() {
+    document.getElementById('statTotal').textContent      = claims.length;
+    document.getElementById('statComplete').textContent   = claims.filter(c => c.Status.includes('Complete')).length;
+    document.getElementById('statIncomplete').textContent = claims.filter(c => c.Status.includes('Incomplete')).length;
+    document.getElementById('statWaiting').textContent    = claims.filter(c => c.Status.includes('Waiting')).length;
+  }
+
+  function setFilter(filter, btn) {
+    activeFilter = filter;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderClaims();
+  }
+
+  // ── DRAWER ────────────────────────────────────────────────
+  function openDrawer(idx) {
+    const filtered = getFiltered();
+    const c = filtered[idx];
+    if (!c) return;
+
+    const present = c['Docs Present'] ? c['Docs Present'].split(',').filter(Boolean) : [];
+    const missing = c['Docs Missing'] ? c['Docs Missing'].split(',').filter(Boolean) : [];
+
+    document.getElementById('drawerTitle').textContent = c['Customer Name'] || 'Unknown Customer';
+    document.getElementById('drawerSub').textContent   = (c['Policy Type'] || '') + ' Claim — Contract #' + (c['Contract Number'] || '?');
+
+    document.getElementById('drawerBody').innerHTML = `
+      <div class="detail-section">
+        <div class="detail-section-title">Claim Info</div>
+        <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val">${c.Status}</span></div>
+        <div class="detail-row"><span class="detail-key">Contract #</span><span class="detail-val" style="font-family:'DM Mono',monospace">${c['Contract Number'] || '—'}</span></div>
+        <div class="detail-row"><span class="detail-key">Policy Type</span><span class="detail-val">${c['Policy Type'] || '—'}</span></div>
+        <div class="detail-row"><span class="detail-key">Vehicle</span><span class="detail-val">${c.Vehicle || '—'}</span></div>
+        <div class="detail-row"><span class="detail-key">Match Confidence</span><span class="detail-val">${c['Match Confidence'] || '—'}</span></div>
+        <div class="detail-row"><span class="detail-key">Received</span><span class="detail-val" style="font-size:12px">${c.Timestamp ? new Date(c.Timestamp).toLocaleString() : '—'}</span></div>
+        <div class="detail-row"><span class="detail-key">From</span><span class="detail-val" style="font-size:12px">${c['From Email'] || '—'}</span></div>
+        <div class="detail-row"><span class="detail-key">Subject</span><span class="detail-val" style="font-size:12px">${c.Subject || '—'}</span></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">Document Review</div>
+        ${present.map(d => `<span class="doc-pill doc-present">✓ ${d.trim()}</span>`).join('')}
+        ${missing.map(d => `<span class="doc-pill doc-missing">✗ ${d.trim()}</span>`).join('')}
+        ${present.length === 0 && missing.length === 0 ? '<p style="font-size:13px;color:var(--muted)">No document info available</p>' : ''}
+      </div>
+    `;
+
+    document.getElementById('drawerOverlay').classList.add('open');
+    document.getElementById('drawer').classList.add('open');
+  }
+
+  function getFiltered() {
+    if (activeFilter === 'complete')   return claims.filter(c => c.Status.includes('Complete'));
+    if (activeFilter === 'incomplete') return claims.filter(c => c.Status.includes('Incomplete'));
+    if (activeFilter === 'waiting')    return claims.filter(c => c.Status.includes('Waiting'));
+    return claims;
+  }
+
+  function closeDrawer() {
+    document.getElementById('drawerOverlay').classList.remove('open');
+    document.getElementById('drawer').classList.remove('open');
+  }
+
+  // ── STORAGE ───────────────────────────────────────────────
+  function saveClaimsToStorage() {
+    try { localStorage.setItem('claims_log', JSON.stringify(claims)); } catch(e) {}
+  }
+
+  function loadClaimsFromStorage() {
+    try {
+      const saved = localStorage.getItem('claims_log');
+      if (saved) claims = JSON.parse(saved);
+    } catch(e) {}
+  }
+
+  // ── LOG ───────────────────────────────────────────────────
+  function log(msg, type) {
+    const body  = document.getElementById('logBody');
+    const ts    = new Date().toLocaleTimeString();
+    const entry = document.createElement('div');
+    entry.className = 'log-entry ' + (type || '');
+    entry.textContent = `[${ts}] ${msg}`;
+    body.appendChild(entry);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function clearLog() {
+    document.getElementById('logBody').innerHTML = '<div class="log-entry info">// log cleared</div>';
+  }
+
+  // ── TOAST ─────────────────────────────────────────────────
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent  = msg;
+    t.className    = 'toast ' + (type || '');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
